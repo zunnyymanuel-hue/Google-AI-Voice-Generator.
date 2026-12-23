@@ -69,6 +69,6 @@ app.post("/api/speech", rateLimit({ windowMs: 60_000, limit: 10, standardHeaders
   }
 });
 
-app.get("*", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
+// A página inicial é servida por express.static. Não usar a rota "*" no Express 5.
 
 app.listen(PORT, () => console.log(`Google AI Voice Generator running on port ${PORT}`));

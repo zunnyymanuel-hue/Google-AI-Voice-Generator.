@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131d">
+  <title>Google AI Voice Generator</title>
+  <style>
+    :root{color-scheme:dark;--bg:#10131d;--panel:#191e2b;--muted:#a6aec2;--accent:#9b8cff;--line:#30384b}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#24213d 0,#10131d 48%);color:#f5f6fb;font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+    main{width:min(760px,100%);margin:auto;padding:28px 18px 56px}.brand{display:flex;align-items:center;gap:12px;margin-bottom:28px}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#a78bfa,#5b8cff);display:grid;place-items:center;font-size:23px}
+    h1{font-size:clamp(25px,6vw,36px);margin:0;letter-spacing:-.8px}.sub{color:var(--muted);margin:5px 0 0;font-size:14px}
+    .panel{background:rgba(25,30,43,.94);border:1px solid var(--line);border-radius:20px;padding:20px;margin:16px 0;box-shadow:0 14px 40px #0002}
+    label{display:block;font-size:14px;font-weight:650;margin:0 0 9px}textarea,select,input{width:100%;border:1px solid var(--line);border-radius:12px;background:#101522;color:#f5f6fb;padding:13px;font:inherit;outline:none}
+    textarea{min-height:190px;resize:vertical;line-height:1.55}textarea:focus,select:focus{border-color:var(--accent)}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:17px}.field{min-width:0}.hint{color:var(--muted);font-size:12px;margin-top:7px}
+    button{border:0;border-radius:13px;padding:14px 18px;font:700 15px system-ui;cursor:pointer}.primary{width:100%;margin-top:18px;background:linear-gradient(100deg,#a78bfa,#6c8cff);color:#111321}.primary:disabled{opacity:.55;cursor:wait}
+    .status{color:var(--muted);font-size:14px;margin-top:13px;min-height:20px}.error{color:#ff9b9b}.player{width:100%;margin-top:12px}.download{display:inline-block;margin-top:13px;color:#c5b9ff;font-weight:650;text-decoration:none}
+    .footer{color:#8992a8;font-size:12px;line-height:1.6;text-align:center;margin-top:24px}.pill{display:inline-block;border:1px solid #45405f;border-radius:999px;padding:5px 9px;color:#c8bdff;font-size:11px;margin-bottom:12px}
+    @media(max-width:520px){main{padding:22px 14px 40px}.panel{padding:16px}.grid{grid-template-columns:1fr;gap:13px}}
+  </style>
+</head>
+<body>
+<main>
+  <header class="brand"><div class="logo">✦</div><div><h1>Google AI Voice Generator</h1><p class="sub">Transforma texto em voz natural com Gemini.</p></div></header>
+  <section class="panel">
+    <span class="pill">GEMINI TEXT-TO-SPEECH</span>
+    <label for="text">Texto para transformar em áudio</label>
+    <textarea id="text" maxlength="8000" placeholder="Escreve ou cola aqui o teu roteiro de vídeo..."></textarea>
+    <div class="hint"><span id="count">0</span>/8.000 caracteres</div>
+    <div class="grid">
+      <div class="field"><label for="voice">Voz</label><select id="voice">
+        <option value="Kore">Kore — feminina, firme</option><option value="Aoede">Aoede — feminina, suave</option><option value="Leda">Leda — feminina, jovem</option><option value="Zephyr">Zephyr — feminina, clara</option><option value="Autonoe">Autonoe — feminina, natural</option><option value="Puck">Puck — masculina, expressiva</option><option value="Charon">Charon — masculina, profunda</option><option value="Fenrir">Fenrir — masculina, forte</option><option value="Orus">Orus — masculina, firme</option><option value="Iapetus">Iapetus — masculina, grave</option><option value="Schedar">Schedar — masculina, equilibrada</option><option value="Alnilam">Alnilam — masculina, narrativa</option>
+      </select></div>
+      <div class="field"><label for="language">Idioma</label><select id="language"><option value="pt-PT">Português (Portugal)</option><option value="pt-BR">Português (Brasil)</option><option value="en-US">Inglês (EUA)</option><option value="es-ES">Espanhol</option><option value="fr-FR">Francês</option></select></div>
+      <div class="field"><label for="style">Estilo / emoção</label><select id="style"><option>natural, clear and conversational</option><option>warm, friendly and engaging</option><option>energetic, excited and expressive</option><option>deep, serious and cinematic</option><option>calm, gentle and reassuring</option><option>documentary narrator, confident and clear</option></select></div>
+      <div class="field"><label>Modelo</label><select disabled><option>Gemini 3.8 Flash TTS</option></select><div class="hint">Voz natural e expressiva</div></div>
+    </div>
+    <button class="primary" id="generate">Gerar áudio</button>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+    <audio class="player" id="player" controls hidden></audio>
+    <a class="download" id="download" hidden>⬇ Descarregar áudio WAV</a>
+  </section>
+  <p class="footer">A tua chave API fica no servidor e nunca é enviada para o navegador. O uso da API Gemini pode ter custos e limites definidos pela Google.</p>
+</main>
+<script>
+const textEl=document.getElementById("text"), count=document.getElementById("count"), button=document.getElementById("generate"), statusEl=document.getElementById("status"), player=document.getElementById("player"), download=document.getElementById("download");
+let currentUrl=null;
+textEl.addEventListener("input",()=>count.textContent=textEl.value.length);
+button.addEventListener("click",async()=>{
+  const text=textEl.value.trim();
+  if(!text){statusEl.textContent="Escreve primeiro o texto que queres converter.";statusEl.className="status error";return}
+  button.disabled=true;button.textContent="A gerar áudio...";statusEl.className="status";statusEl.textContent="A comunicar com o Gemini. Pode demorar um pouco.";player.hidden=true;download.hidden=true;
+  try{
+    const response=await fetch("/api/speech",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,voice:document.getElementById("voice").value,language:document.getElementById("language").value,style:document.getElementById("style").value})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"Erro ao gerar áudio.");
+    const bytes=Uint8Array.from(atob(data.audioBase64),c=>c.charCodeAt(0));const blob=new Blob([bytes],{type:data.mimeType||"audio/wav"});
+    if(currentUrl)URL.revokeObjectURL(currentUrl);currentUrl=URL.createObjectURL(blob);player.src=currentUrl;player.hidden=false;download.href=currentUrl;download.download="voz-gemini.wav";download.hidden=false;statusEl.textContent="Áudio gerado com sucesso. Podes ouvir ou descarregar."; 
+  }catch(error){statusEl.textContent=error.message;statusEl.className="status error"}
+  finally{button.disabled=false;button.textContent="Gerar áudio"}
+});
+</script>
+</body>
+</html>
